@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>عداء الطالب الواقعي - مع مشاركة الرابط</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-light: #60a5fa;
+            --bg-dark: #020617;
+            --card-bg: #0f172a;
+        }
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--bg-dark);
+            color: #f8fafc;
+            font-family: system-ui, -apple-system, sans-serif;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            min-height: 100vh; overflow: hidden; user-select: none;
+            touch-action: manipulation;
+        }
+        .game-frame {
+            background: var(--card-bg);
+            border: 2px solid rgba(96, 165, 250, 0.3);
+            border-radius: 24px; padding: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+            width: 840px; max-width: 95vw;
+            box-sizing: border-box;
+        }
+        .canvas-holder {
+            position: relative; width: 100%; height: 350px;
+            border-radius: 16px; overflow: hidden;
+            background: linear-gradient(to bottom, #0b1329, #1e293b);
+            box-shadow: inset 0 4px 24px rgba(0,0,0,0.9);
+        }
+        canvas { display: block; width: 100%; height: 100%; }
+        
+        /* واجهات القوائم الاحترافية */
+        .ui-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.97);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 10; padding: 20px; box-sizing: border-box;
+        }
+        .hidden { display: none !important; }
+        
+        .game-title {
+            font-size: 34px; color: var(--primary-light); margin-bottom: 8px;
+            font-weight: 800; text-shadow: 0 0 20px rgba(37, 99, 235, 0.6);
+        }
+        .game-desc { color: #94a3b8; font-size: 14px; margin-bottom: 24px; text-align: center; max-width: 500px; line-height: 1.6; }
+        
+        .honor-board {
+            background: #1e293b; border: 1px solid #334155;
+            border-radius: 14px; padding: 14px 28px; margin-bottom: 24px; width: 280px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5);
+        }
+        .honor-board h4 { margin: 0 0 10px 0; color: #f59e0b; text-align: center; font-size: 16px; font-weight: 700; }
+        .honor-board ol { margin: 0; padding-right: 20px; font-size: 14px; color: #cbd5e1; line-height: 1.6; }
+
+        .btn-row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+        .btn {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: white; border: none; padding: 12px 28px;
+            font-size: 15px; font-weight: 600; border-radius: 12px;
+            cursor: pointer; transition: all 0.2s;
+            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(37, 99, 235, 0.6); filter: brightness(1.1); }
+        .btn-green { background: linear-gradient(135deg, #10b981, #047857); box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4); }
+        .btn-green:hover { box-shadow: 0 6px 20px rgba(16, 185, 129, 0.6); }
+        .btn-orange { background: linear-gradient(135deg, #f97316, #c2410c); box-shadow: 0 4px 14px rgba(249, 115, 22, 0.4); }
+        .btn-orange:hover { box-shadow: 0 6px 20px rgba(249, 115, 22, 0.6); }
+
+        .bottom-bar {
+            display: flex; justify-content: space-between; margin-top: 16px;
+            font-size: 14px; color: #94a3b8; align-items: center; padding: 0 4px;
+        }
+        .hint span { color: var(--primary-light); font-weight: bold; }
+        #toast { color: #10b981; font-weight: bold; transition: opacity 0.3s; }
+
+        /* التحكم باللمس للموبايل */
+        .touch-pad {
+            display: none; width: 100%; gap: 16px; margin-top: 14px;
+        }
+        .t-btn {
+            flex: 1; background: #1e293b; border: 2px solid #334155; color: white;
+            padding: 18px; text-align: center; border-radius: 14px; font-weight: 700; font-size: 16px;
+        }
+        @media (max-width: 768px) { .touch-pad { display: flex; } }
+    </style>
+</head>
+<body>
+
+    <div class="game-frame">
+        <div class="canvas-holder" id="viewContainer">
+            
+            <!-- الشاشة الرئيسية -->
+            <div id="screen-main" class="ui-screen">
+                <div class="game-title">🏃‍♂️ اندفاع الطالب الواقعي</div>
+                <div class="game-desc">اركض باحترافية، وتفادى الأدوات المدرسية الطائرة، واكسر الأرقام القياسية لتسجيل اسمك في لوحة المتفوقين!</div>
+                
+                <div class="honor-board">
+                    <h4>🏆 لوحة المتفوقين (أعلى سكور)</h4>
+                    <ol id="leaderboard-slots">
+                        <li>لا يوجد سجلات حالياً</li>
+                    </ol>
+                </div>
+
+                <div class="btn-row">
+                    <button class="btn" onclick="triggerStart()">ابدأ الركض الآن</button>
+                </div>
+            </div>
+
+            <!-- شاشة الخسارة مع زر المشاركة المطور -->
+            <div id="screen-gameover" class="ui-screen hidden">
+                <div class="game-title" style="color: #ef4444; text-shadow: 0 0 20px rgba(239, 68, 68, 0.6);">💥 انتهت المحاولة</div>
+                <div class="game-desc" id="score-report">اصطدمت بعائق دراسي في الممر!</div>
+                <div class="btn-row">
+                    <button class="btn btn-green" onclick="triggerStart()">إعادة المحاولة (↑)</button>
+                    <button class="btn btn-orange" onclick="shareWebsiteAndScore()">🔗 مشاركة الموقع والنتيجة</button>
+                </div>
+            </div>
+
+            <canvas id="physicsCanvas" width="790" height="350"></canvas>
+        </div>
+
+        <div class="bottom-bar">
+            <div class="hint">التحكم: <span>↑ / Space</span> للقفز الواقعي | <span>↓</span> للانحناء والزحف السريع</div>
+            <div id="toast"></div>
+            <div id="live-score-display" style="color: var(--primary-light); font-weight: bold; font-size: 18px;"></div>
+        </div>
+
+        <div class="touch-pad">
+            <div class="t-btn" id="t-up">قفز (↑)</div>
+            <div class="t-btn" id="t-down">زحف وانحناء (↓)</div>
+        </div>
+    </div>
+
+<script>
+    const canvas = document.getElementById('physicsCanvas');
+    const ctx = canvas.getContext('2d');
+    const viewContainer = document.getElementById('viewContainer');
+    
+    const screenMain = document.getElementById('screen-main');
+    const screenGameover = document.getElementById('screen-gameover');
+    const scoreReport = document.getElementById('score-report');
+    const leaderboardSlots = document.getElementById('leaderboard-slots');
+    const liveScoreDisplay = document.getElementById('live-score-display');
+    const toast = document.getElementById('toast');
+
+    let mode = "MENU";
+    let score = 0;
+    let speed = 7.5;
+    let obstacles = [];
+    let spawnTimer = 0;
+    let keyInputs = {};
+    let animationCounter = 0;
+
+    // جلب وحفظ الأرقام القياسية المحلية
+    let records = JSON.parse(localStorage.getItem('student_high_records')) || [0, 0, 0];
+
+    function refreshLeaderboardUI() {
+        leaderboardSlots.innerHTML = records
+            .map((val, idx) => `<li>المركز ${idx+1}: <b>${val}</b> نقطة</li>`)
+            .join('');
+    }
+    refreshLeaderboardUI();
+
+    function evaluateScore(finalScore) {
+        records.push(finalScore);
+        records.sort((a, b) => b - a);
+        records = records.slice(0, 3);
+        localStorage.setItem('student_high_records', JSON.stringify(records));
+        refreshLeaderboardUI();
+    }
+
+    // كائن الطالب فائق الواقعية في التصميم والحركة
+    const athleteStudent = {
+        x: 80,
+        y: 220,
+        w: 50,
+        h: 70,
+        gravity: 0.75,
+        jumpForce: -14,
+        vY: 0,
+        isJumping: false,
+        isDucking: false,
+
+        update() {
+            // معالجة حركة الانحناء والزحف للأرض
+            if (keyInputs['ArrowDown'] && !this.isJumping) {
+                this.isDucking = true;
+                this.w = 75; this.h = 35;
+                this.y = 255;
+            } else {
+                this.isDucking = false;
+                this.w = 50; this.h = 70;
+                if (!this.isJumping) this.y = 220;
+            }
+
+            // محاكاة الفيزياء والجاذبية التنازلية
+            if (this.isJumping || this.y < 220) {
+                this.vY += this.gravity;
+                if (keyInputs['ArrowDown']) this.vY += 1.5; // النزول الصاروخي السريع
+                this.y += this.vY;
+            }
+
+            // ملامسة الأرض بدقة هندسية وموازنة الارتفاع
+            let ground = this.isDucking ? 255 : 220;
+            if (this.y > ground) {
+                this.y = ground;
+                this.vY = 0;
+                this.isJumping = false;
+            }
+
+            // تسريع وتيرة الرسوم التعبيرية أثناء الركض
+            if (mode === "PLAYING" && !this.isJumping && !this.isDucking) {
+                animationCounter += 0.22;
+            }
+        },
+
+        draw() {
+            ctx.save();
+            
+            // رسم ظل حركي ناعم تحت الطالب يتفاعل مع قفزه
+            ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+            let sW = this.isDucking ? 85 : 55;
+            let sScale = Math.max(0.3, 1 - (220 - this.y) / 160);
+            ctx.beginPath();
+            ctx.ellipse(this.x + sW/2, 290, (sW/2) * sScale, 6 * sScale, 0, 0, Math.PI*2);
+            ctx.fill();
+
+            if (this.isDucking) {
+                // وضعية الزحف الواقعي الكامل
+                ctx.fillStyle = "#2563eb"; ctx.fillRect(this.x + 15, this.y, 45, 25); // القميص
+                ctx.fillStyle = "#1e40af"; ctx.fillRect(this.x, this.y + 6, 22, 19);  // الجينز والحذاء
+                ctx.fillStyle = "#dc2626"; ctx.fillRect(this.x + 22, this.y - 6, 24, 12); // الشنطة
+                ctx.fillStyle = "#fed7aa"; ctx.beginPath(); ctx.arc(this.x + 65, this.y + 12, 11, 0, Math.PI*2); ctx.fill(); // الوجه
+                ctx.fillStyle = "#1e293b"; ctx.fillRect(this.x + 60, this.y + 2, 12, 6); // الشعر
+            } else {
+                // تفاصيل جسم الطالب وجري أقدامه التبادلي
+                let swing = Math.sin(animationCounter) * 14;
+                ctx.fillStyle = "#0f172a"; // الحذاء الرياضي
+                if (this.isJumping) {
+                    ctx.fillRect(this.x + 12, this.y + 58, 12, 12);
+                    ctx.fillRect(this.x + 28, this.y + 55, 12, 12);
+                } else {
+                    ctx.fillRect(this.x + 10 + swing, this.y + 58, 12, 12);
+                    ctx.fillRect(this.x + 28 - swing, this.y + 58, 12, 12);
+                }
+
+                // البنطلون الجينز المجسم
+                ctx.fillStyle = "#1d4ed8"; ctx.fillRect(this.x + 12, this.y + 38, 26, 22);
+
+                // التيشيرت الأزرق الرياضي
+                ctx.fillStyle = "#3b82f6"; ctx.fillRect(this.x + 12, this.y + 16, 26, 24);
+
+                // الحقيبة المدرسية ذات الجيوب والتفاصيل
+                ctx.fillStyle = "#dc2626"; ctx.fillRect(this.x + 2, this.y + 18, 12, 22);
+                ctx.fillStyle = "#991b1b"; ctx.fillRect(this.x + 4, this.y + 22, 8, 14);
+
+                // الرأس والوجه المبتسم والشعر الكثيف
+                ctx.fillStyle = "#fed7aa"; ctx.beginPath(); ctx.arc(this.x + 25, this.y + 8, 10, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = "#1e293b"; ctx.beginPath(); ctx.arc(this.x + 25, this.y + 4, 11, Math.PI, 0); ctx.fill();
+                ctx.fillRect(this.x + 14, this.y + 2, 8, 8);
+            }
+            ctx.restore();
+        },
+
+        jump() {
+            if (!this.isJumping && !keyInputs['ArrowDown']) {
+                this.vY = this.jumpForce;
+                this.isJumping = true;
+            }
+        }
+    };
+
+    // توليد عوائق واقعية وتفاعلية بالكامل
+    function spawn() {
+        if (obstacles.length > 0) {
+            let last = obstacles[obstacles.length - 1];
+            if (canvas.width - last.x < 280) return; // الحفاظ على مسافة أمان عادلة لمنع الخسارة التعسفية
+        }
+
+        let rand = Math.random();
+        if (rand < 0.4) {
+            // عائق 1: مقعد خشبي مدرسي ثلاثي الأبعاد وثابت (يحتاج قفز)
+            obstacles.push({
+                x: canvas.width + 40, y: 235, w: 45, h: 45,
+                draw() {
+                    ctx.save();
+                    // أرجل المقعد الحديدية المصقولة بالرمادي
+                    ctx.strokeStyle = "#475569"; ctx.lineWidth = 4;
+                    ctx.beginPath(); ctx.moveTo(this.x + 6, this.y); ctx.lineTo(this.x + 6, this.y + this.h);
+                    ctx.moveTo(this.x + this.w - 6, this.y); ctx.lineTo(this.x + this.w - 6, this.y + this.h); ctx.stroke();
+                    // السطح الخشبي المصقول
+                    ctx.fillStyle = "#a16207"; ctx.fillRect(this.x, this.y, this.w, 15);
+                    ctx.fillStyle = "#ca8a04"; ctx.fillRect(this.x, this.y, this.w, 4);
+                    ctx.restore();
+                }
+            });
+        } else if (rand < 0.75) {
+            // عائق 2: كتاب مفتوح يطير وتتموج أوراقه (يحتاج انحناء وزحف)
+            obstacles.push({
+                x: canvas.width + 40, y: 205, w: 42, h: 25,
+                draw() {
+                    ctx.save();
+                    let wave = Math.sin(Date.now() * 0.02) * 6; // حركة الأوراق المتموجة
+                    ctx.fillStyle = "#9333ea"; ctx.fillRect(this.x, this.y + 6 + wave, this.w, 6); // غلاف الكتاب
+                    ctx.fillStyle = "#ffffff"; // صفحات الورق البيضاء
+                    ctx.fillRect(this.x + 2, this.y + wave, (this.w/2) - 2, 7);
+                    ctx.fillRect(this.x + (this.w/2) + 1, this.y + wave, (this.w/2) - 2, 7);
+                    ctx.restore();
+                }
+            });
+        } else {
+            // عائق 3: كرة قدم تدور حول نفسها في السماء (يمكن العبور من تحتها بأمان)
+            obstacles.push({
+                x: canvas.width + 40, y: 130, w: 32, h: 32,
+                draw() {
+                    ctx.save();
+                    let r = 16;
+                    let cX = this.x + r; let cY = this.y + r;
+                    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(cX, cY, r, 0, Math.PI*2); ctx.fill();
+                    // خطوط دوران حقيقية لكرة القدم
+                    ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1.5;
+                    let rot = (Date.now() * 0.005) % (Math.PI * 2); // حركة الدوران المستمر للكرة
+                    for(let i=0; i<4; i++) {
+                        let angle = rot + (Math.PI / 2) * i;
+                        ctx.beginPath(); ctx.moveTo(cX, cY);
+                        ctx.lineTo(cX + Math.cos(angle)*r, cY + Math.sin(angle)*r); ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+            });
+        }
+    }
+
+    // إعداد مستمعي الأزرار للوحة المفاتيح والموبايل بشكل فوري
+    window.addEventListener('keydown', (e) => {
+        keyInputs[e.code] = true;
+        if (e.code === 'Space' || e.code === 'ArrowUp') {
+            e.preventDefault();
+            if (mode === "PLAYING") athleteStudent.jump();
+            if (mode === "GAMEOVER") triggerStart();
+        }
+    });
+    window.addEventListener('keyup', (e) => { keyInputs[e.code] = false; });
+
+    // تفعيل أزرار شاشات اللمس الخاصة بالهواتف والتابلت
+    const tUp = document.getElementById('t-up');
+    const tDown = document.getElementById('t-down');
+
+    tUp.addEventListener('touchstart', (e) => { e.preventDefault(); if (mode === "PLAYING") athleteStudent.jump(); });
+    tDown.addEventListener('touchstart', (e) => { e.preventDefault(); keyInputs['ArrowDown'] = true; });
+    tDown.addEventListener('touchend', (e) => { e.preventDefault(); keyInputs['ArrowDown'] = false; });
+
+    function triggerStart() {
+        mode = "PLAYING";
+        score = 0; speed = 7.5; obstacles = []; spawnTimer = 0;
+        athleteStudent.y = 220; athleteStudent.vY = 0; athleteStudent.isJumping = false;
+        screenMain.classList.add('hidden'); screenGameover.classList.add('hidden');
+    }
+
+    function triggerGameOver() {
+        mode = "GAMEOVER";
+        evaluateScore(score);
+        
+        viewContainer.style.animation = "shakeFrame 0.3s ease";
+        setTimeout(() => viewContainer.style.animation = "", 300);
+
+        scoreReport.innerText = `لقد ركضت ببراعة تامة وجمعت: ${score} نقطة في هذه الجولة!`;
+        screenGameover.classList.remove('hidden');
+    }
+
+    function isColliding(stud, obs) {
+        // فحص تصادم مرن ودقيق ومطابق لحدود الأشكال لمنع أي خسارة خاطئة
+        return stud.x < obs.x + obs.w - 8 && stud.x + stud.w - 8 > obs.x && stud.y < obs.y + obs.h && stud.y + stud.h > obs.y;
+    }
+
+    // الميزة المطلوبة: ميزة نسخ ومشاركة رابط الموقع الحالي والنتيجة المحققة
+    function shareWebsiteAndScore() {
+        let currentUrl = window.location.href; // جلب رابط موقع اللعبة الحالي تلقائياً
+        let shareText = `🏆 تمكنت من تخطي الأدوات المدرسية الواقعية وجمعت ${score} نقطة في لعبة عداء الطالب! جرب اللعبة وتحداني من هذا الرابط المباشر:\n🔗 ${currentUrl}`;
+        
+        navigator.clipboard.writeText(shareText).then(() => {
+            toast.innerText = "تم نسخ رابط الموقع ونتيجتك بنجاح! شاركها الآن.";
+            toast.style.opacity = "1";
+            setTimeout(() => { toast.style.opacity = "0"; }, 3000);
+        }).catch(() => {
+            // حل بديل في حال لم يدعم المتصفح جلب الرابط تلقائياً
+            alert(shareText);
+        });
+    }
+
+    // المحرك الرسومي الشامل المستمر
+    function mainGameEngine() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // سماء متدرجة الألوان واضحة ومريحة للعين تماماً
+        let sky = ctx.createLinearGradient(0, 0, 0, 280);
+        sky.addColorStop(0, "#080f1e"); sky.addColorStop(1, "#1e293b");
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        // أرضية الممر بلون أخضر عشبي زاهي ومتباين مع حركة اللاعب
+        ctx.fillStyle = "#15803d"; ctx.fillRect(0, 280, canvas.width, 70);
+        ctx.fillStyle = "#22c55e"; ctx.fillRect(0, 280, canvas.width, 4); // الخط الإرشادي اللامع
+
+        if (mode === "PLAYING") {
+            score++;
+            athleteStudent.update();
+
+            // ضخ وتوليد العقبات بفواصل زمنية مدروسة هندسياً لكروم
+            spawnTimer++;
+            if (spawnTimer > 42) {
+                if (Math.random() < 0.55) { spawn(); spawnTimer = 0; }
+            }
+
+            // تسارع تدريجي منعم ومحاكي للعبة الأصلية تماماً
+            if (score % 300 === 0) speed += 0.5;
+        }
+
+        // رسم كائن الطالب الرياضي
+        if (mode !== "MENU") athleteStudent.draw();
+
+        // تحريك ورسم وفحص تصادم كافة العقبات على الشاشة
+        obstacles.forEach((obs, index) => {
+            if (mode === "PLAYING") obs.x -= speed;
+            obs.draw();
+
+            if (isColliding(athleteStudent, obs)) {
+                triggerGameOver();
+            }
+
+            if (obs.x + obs.w < 0) obstacles.splice(index, 1);
+        });
+
+        // تحديث النتيجة المباشرة بالأسفل
+        if (mode !== "MENU") {
+            liveScoreDisplay.innerText = `النقاط: ${score}`;
+        } else {
+            liveScoreDisplay.innerText = "";
+        }
+
+        requestAnimationFrame(mainGameEngine);
+    }
+
+    // حقن تأثير الارتجاج والاصطدام برمجياً
+    const styleHook = document.createElement('style');
+    styleHook.innerHTML = `@keyframes shakeFrame { 0%, 100% {transform: scale(1);} 50% {transform: scale(0.98); filter: contrast(1.3) brightness(1.2);} }`;
+    document.head.appendChild(styleHook);
+
+    // تشغيل محرك الألعاب فوراً
+    mainGameEngine();
+</script>
+
+</body>
+</html>
